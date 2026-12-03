@@ -161,11 +161,14 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 
 ```python tags=["NB4_uniform_particles"]
 # jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = V_0        
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -176,11 +179,36 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
+Ekx = []
+Eky = []
+particles = []
+create_uniform_particles(particles)
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+    num_steps = ((2*BOX_SIZE_0)/V_0)/DT
+    return int(num_steps)
 
-### YOUR CODE HERE ###
+num_steps = calculate_num_steps()
+
+for i in range(num_steps):
+    take_time_step(particles)
+    Ex = []
+    Ey = []
+    for p in particles:
+        Ex.append(1/2 * p.m * (p.v[0]**2))
+        Ey.append(1/2 * p.m * (p.v[1]**2))
+    Ekx.append(np.sum(Ex))
+    Eky.append(np.sum(Ey))
+
+tijd = np.arange(num_steps)*DT
+
+# plot de figuur van de kinetische energie als functie van de tijd. 
+plt.figure()
+plt.plot(tijd, Ekx, 'b.')
+plt.plot(tijd, Eky, 'r.')
+plt.xlabel('$Tijd$ (s)')
+plt.ylabel('$Energie$ (J)')
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -348,15 +376,11 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
-
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
-
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
+k = 1.380649 * (10**-23) 
+m = 1
 
 create_uniform_particles(particles)
 
@@ -368,9 +392,25 @@ for i in range(5000):
         tot_counts += partial_counts
 
 norm_counts = tot_counts / 20
+centrale_snelheid = (bins[:-1]+bins[1:])/2
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2*v*a*np.exp(-a*(v**2))
+
+val,cov = curve_fit(maxwell2d, centrale_snelheid, norm_counts)
+a = val[0]
+
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+plt.stairs(norm_counts, bins, fill='True', label = 'snelheden')
+plt.plot(centrale_snelheid, maxwell2d(centrale_snelheid, a),'r--', label='fit')
+plt.legend()
+plt.show()
+T = m/(2*k*a)
+E_kin = 0.5*m*(V_0**2)
+print(f'De waarde voor temperatuur gevonden uit de fit is: {T:.3e}')
+print(f'Uit de theorie volgt dat k*T ongeveer gelijk is aan de kinetische energie, als we dit gebruiken om te controleren of de temperatuur overeenkomt met de verwachting krijgen we: E_kin = {E_kin:.2f} en kT = {k*T:.2f}. Dit komt redelijk overeen.')
 ```
 
 ```{exercise}
