@@ -33,11 +33,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 
-BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
-N = 40                         # Aantal deeltjes
-V_0 = 1                        # Startsnelheid van deeltjes
-RADIUS = 0.3                   # Straal van moleculen
-DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+BOX_SIZE_0 = 10e-9
+N = 40
+V_0 = 500
+RADIUS = 0.15e-9
+DT = 0.1 * RADIUS / V_0
+
+k = 1.380649e-23
+f = 2
+m = 4.65e-26
 ```
 
 <!-- #region tags=[] -->
@@ -116,7 +120,7 @@ def create_particles(particles):
         vx = np.random.uniform(-V_0, V_0)
         vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
-        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+        particles.append(ParticleClass(m=m, v=[vx, vy], r=pos, R=RADIUS))
 
 # note dat deze handle_collisions functie anders is dan we gedaan in brownian motion
 # controleer zelf welke van de twee functies sneller is (wat, zoals gezegd, sterk afhangt van het aantal deeltjes!)
@@ -222,9 +226,13 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
-    return temp
+    v_squared = np.mean([
+        np.dot(p.v, p.v) for p in particles
+    ])
+
+    m = particles[0].m
+
+    return m * v_squared / (f * k)
 ```
 
 <!-- #region tags=[] -->
@@ -236,23 +244,21 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 <!-- #endregion -->
 
 ```python tags=["NB3_check_const_temp"]
-# ruimte voor uitwerking
-
 particles = []
 temperatures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 create_particles(particles)
+
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.xlabel('Tijdstap')
+plt.ylabel('Temperatuur (K)')
+plt.plot(times, temperatures)
 plt.show()
 ```
 
@@ -345,18 +351,25 @@ Wat zou je als verklaring hiervoor geven?
 ```python tags=["NB3_plot_pres"]
 particles = []
 pressures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+times = np.arange(1, 101) * DT
 
-### YOUR CODE HERE ###
+create_particles(particles)
 
+for i in range(100):
+    take_time_step(particles)
+
+    # Druk opslaan na iedere tijdstap
+    pressures[i] = pressure
+
+# Grafiek maken
 plt.figure()
-plt.xlabel('Time [step]')
-plt.ylabel('Pressure [a.u.]')
-
-plt.plot(times, pressures, '-r')
-
+plt.plot(times, pressures)
+plt.xlabel('Tijd (s)')
+plt.ylabel('Druk (Pa)')
+plt.title('Druk als functie van de tijd')
 plt.show()
 
+print("De niet-vlakke vorm is te verklaren dat botsingen willekeurig zijn, dus soms wordt er meer druk toegepast dan anders. Ook is het maar een klein aantal deeltjes, dus deze onregelmatigheid heeft meer effect. Ook is er een kleine tijdstap dus heeft de onregelmatigheid meer effect.")
 ```
 
 <!-- #region tags=[] -->
@@ -377,7 +390,12 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+N = 400
+BOX_SIZE_0 = 10e-9 * np.sqrt(10)
+```
 
+```python
+print("De hoeveelheid pieken in het plotje is verhoogd en deze staan ook dichterbij op elkaar. Omdat we ook het volume vergroten, blijft de deeltjesdichtheid ongeveer gelijk. Daardoor blijft de gemiddelde druk ongeveer hetzelfde. De druk wordt dus constanter naarmate we meer deeltjes simuleren.")
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -423,9 +441,25 @@ pressures = np.zeros(N_steps, dtype=float)
 
 times = np.linspace(1, N_steps, N_steps)
 
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.arange(1, 101) * DT
+
 create_particles(particles)
 
-### YOUR CODE HERE ###
+for i in range(100):
+    take_time_step(particles)
+
+    # Druk opslaan na iedere tijdstap
+    pressures[i] = pressure
+
+# Grafiek maken
+plt.figure()
+plt.plot(times, pressures)
+plt.xlabel('Tijd (s)')
+plt.ylabel('Druk (Pa)')
+plt.title('Druk als functie van de tijd')
+plt.show()
 
 ```
 
@@ -437,7 +471,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+De berekende druk wijkt af van de gewenste 10 bar doordat onze simulatie een vereenvoudigd model van een gas is. We simuleren slechts een klein aantal deeltjes in twee dimensies in plaats van een realistisch driedimensionaal gas. Hierdoor komt de berekende druk niet overeen met de druk in een echte fietsband.
 ```
 
 
@@ -449,7 +483,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het heet een exponentieel voortschrijdend gemiddelde omdat bij iedere nieuwe tijdstap het gemiddelde opnieuw wordt berekend met de huidige meting en het vorige gemiddelde. Oudere metingen tellen steeds minder zwaar mee, waarbij hun gewicht exponentieel afneemt. Hierdoor worden sterke schommelingen in de druk afgevlakt.
 ```
 
 
@@ -479,7 +513,25 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+# Gemiddelde kwadratische snelheid
+v_squared = np.mean([
+    np.dot(p.v, p.v) for p in particles
+])
+
+# Massa van een deeltje
+m = particles[0].m
+
+# Oppervlakte van de doos
+A = BOX_SIZE_0**2
+
+# Theoretische druk
+P_theory = (m * N / A) * (v_squared / 2)
+
+print("Theoretische druk:", P_theory, "Pa")
+
+P_simulation = np.mean(pressures)
+
+print("Gemiddelde druk simulatie:", P_simulation, "Pa")
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,7 +545,86 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+
+## Afleiding van de druk in 3D
+
+In twee dimensies geldt:
+
+$$
+\langle P\rangle = \frac{mN}{A}\frac{\langle v^2\rangle}{2}
+$$
+
+In drie dimensies bewegen de deeltjes in de richtingen $x$, $y$ en $z$. Door symmetrie geldt:
+
+$$
+\langle v_x^2\rangle = \langle v_y^2\rangle = \langle v_z^2\rangle
+$$
+
+Omdat:
+
+$$
+\langle v^2\rangle = \langle v_x^2\rangle + \langle v_y^2\rangle + \langle v_z^2\rangle
+$$
+
+volgt:
+
+$$
+\langle v_x^2\rangle = \frac{1}{3}\langle v^2\rangle
+$$
+
+De drukformule voor drie dimensies wordt daarmee:
+
+$$
+\boxed{\langle P\rangle = \frac{mN}{V}\frac{\langle v^2\rangle}{3}}
+$$
+
+## Vergelijking met de ideale gaswet
+
+De microscopische temperatuurformule in drie dimensies is:
+
+$$
+\frac{3}{2}k_BT = \frac{1}{2}m\langle v^2\rangle
+$$
+
+Hieruit volgt:
+
+$$
+m\langle v^2\rangle = 3k_BT
+$$
+
+Dit vullen we in bij de drukformule:
+
+$$
+P = \frac{mN}{3V}\langle v^2\rangle
+$$
+
+$$
+P = \frac{Nk_BT}{V}
+$$
+
+Vermenigvuldigen met $V$ geeft:
+
+$$
+\boxed{PV = Nk_BT}
+$$
+
+De macroscopische ideale gaswet is:
+
+$$
+PV = nRT
+$$
+
+Door beide formules met elkaar te vergelijken:
+
+$$
+Nk_BT = nRT
+$$
+
+Hieruit volgt de relatie tussen de microscopische en macroscopische constanten:
+
+$$
+\boxed{R = N_A k_B}
+$$
 ```
 
 
