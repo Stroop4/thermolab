@@ -1,0 +1,13 @@
+{
+  "base_url": "/",
+  "hostname": "localhost",
+  "password": false,
+  "pid": 10932,
+  "port": 8888,
+  "root_dir": "C:\\Users\\tygor\\thermolab",
+  "secure": false,
+  "sock": "",
+  "token": "4ab258249832ace25e15218925bd815fabb698be89890c30",
+  "url": "http://localhost:8888/",
+  "version": "2.21.1"
+}
